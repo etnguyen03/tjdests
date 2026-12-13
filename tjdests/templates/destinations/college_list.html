@@ -10,7 +10,7 @@
     {% if search_query %}
         <p>
             Only showing colleges matching {{ search_query }}.
-            Navigate <a href="{% url "destinations:colleges" %}{% if selected_year != current_academic_year %}?year={{ selected_year }}{% endif %}">here</a> to reset.
+            Navigate <a href="{% url "destinations:colleges" %}?year={{ selected_year }}">here</a> to reset.
         </p>
     {% endif %}
 
@@ -19,7 +19,7 @@
             <div class="col-md-8">
                 <div class="input-group">
                     <div class="input-group-text"><label for="search"><i class="fas fa-search" aria-label="Search"></i></label></div>
-                    {% if selected_year != current_academic_year %}<input type="hidden" name="year" value="{{ selected_year }}">{% endif %}
+                    <input type="hidden" name="year" value="{{ selected_year }}">
                     <input type="search" name="q" id="search" data-toggle="tooltip" data-bs-placement="bottom"
                            title="Filter by college name, city, or state abbreviation" aria-label="Search"
                            class="form-control" placeholder="Search" value="{{ search_query }}">
@@ -38,13 +38,26 @@
     </div>
     
     <script>
-        function changeGraduationYear(year) {
+        const YEAR_KEY = 'graduationYear';
+
+        (function restoreGraduationYear() {
             const url = new URL(window.location);
-            if (year == {{ current_academic_year }}) {
-                url.searchParams.delete('year');
-            } else {
-                url.searchParams.set('year', year);
+            if (url.searchParams.has('year')) {
+                return;
             }
+            const saved = localStorage.getItem(YEAR_KEY);
+            const exists = Array.from(document.getElementById('graduation-year').options)
+                .some(option => option.value === saved);
+            if (saved && exists && saved != {{ selected_year }}) {
+                url.searchParams.set('year', saved);
+                window.location.replace(url.toString());
+            }
+        })();
+
+        function changeGraduationYear(year) {
+            localStorage.setItem(YEAR_KEY, year);
+            const url = new URL(window.location);
+            url.searchParams.set('year', year);
             window.location.href = url.toString();
         }
 
@@ -91,7 +104,7 @@
             <tbody>
                 {% for college in object_list %}
                     <tr>
-                        <th scope="row"><a href="{% url "destinations:students" %}?college={{ college.id }}{% if selected_year != current_academic_year %}&year={{ selected_year }}{% endif %}">{{ college }}</a></th>
+                        <th scope="row"><a href="{% url "destinations:students" %}?college={{ college.id }}&year={{ selected_year }}">{{ college }}</a></th>
                         <td>{{ college.count_decisions }}</td>
                         <td>{{ college.count_attending }}</td>
                         <td>{{ college.count_admit }}</td>
