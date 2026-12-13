@@ -110,3 +110,45 @@ img {
 td {
     overflow-wrap: break-word;
 }
+
+[data-bs-theme="dark"] .ts-dropdown,
+[data-bs-theme="dark"] .ts-dropdown.form-control,
+[data-bs-theme="dark"] .ts-control,
+[data-bs-theme="dark"] .ts-control input {
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .ts-dropdown .option,
+[data-bs-theme="dark"] .ts-dropdown .optgroup-header,
+[data-bs-theme="dark"] .ts-dropdown .no-results,
+[data-bs-theme="dark"] .ts-dropdown .create {
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .ts-dropdown .active {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+
+[data-bs-theme="dark"] .ts-wrapper.multi .ts-control > div {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .ts-wrapper,
+[data-bs-theme="dark"] .ts-wrapper .ts-control,
+[data-bs-theme="dark"] .ts-wrapper .ts-control .item,
+[data-bs-theme="dark"] .ts-wrapper .ts-control > input,
+[data-bs-theme="dark"] .ts-wrapper.single.input-active .ts-control,
+[data-bs-theme="dark"] .ts-wrapper.focus .ts-control,
+[data-bs-theme="dark"] .ts-wrapper.full .ts-control,
+[data-bs-theme="dark"] .ts-input,
+[data-bs-theme="dark"] .ts-input .item {
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .ts-control > input::placeholder {
+    color: var(--bs-secondary-color);
+}
