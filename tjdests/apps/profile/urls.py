@@ -6,6 +6,7 @@ app_name = "profile"
 
 urlpatterns = [
     path("", views.profile_view, name="index"),
+    path("password", views.ProfilePasswordChangeView.as_view(), name="password_change"),
     path("testscore/add", views.TestScoreCreateView.as_view(), name="testscores_add"),
     path(
         "testscore/edit/<int:pk>",
