@@ -23,6 +23,6 @@ def convert_markdown(text: str):
     markdown = mistune.create_markdown(
         renderer=HighlightRenderer(),
         plugins=["footnotes", "strikethrough", "table"],
-        escape=False,
+        escape=True,
     )
     return markdown(text)
