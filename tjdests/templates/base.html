@@ -24,7 +24,7 @@
     </head>
     <body>
         <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
-        <nav class="navbar navbar-expand-lg">
+        <nav class="navbar navbar-expand-lg bg-body-tertiary">
             <div class="container-fluid">
                 <a class="navbar-brand" href="{% url "authentication:index" %}">{{ settings.BRANDING_NAME }}</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +34,13 @@
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url "destinations:students" %}{% if request.GET.year %}?year={{ request.GET.year }}{% endif %}">Students</a>
+                            <a class="nav-link" href="{% url "destinations:students" %}">Students</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url "destinations:colleges" %}{% if request.GET.year %}?year={{ request.GET.year }}{% endif %}">Colleges</a>
+                            <a class="nav-link" href="{% url "destinations:colleges" %}">Colleges</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url "destinations:scattergrams" %}">Scattergrams</a>
                         </li>
                         {% if request.user.is_authenticated %}
                             <li class="nav-item">

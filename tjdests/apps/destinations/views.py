@@ -1,4 +1,5 @@
-from typing import List, Optional
+import json
+from typing import Dict, List, Optional
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
@@ -6,10 +7,10 @@ from django.db.models import Count, Q, QuerySet
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.views.generic import ListView
+from django.views.generic import ListView, TemplateView
 
 from ..authentication.models import User
-from .models import College, Decision
+from .models import College, Decision, TestScore
 
 
 def get_current_academic_year() -> int:
@@ -293,3 +294,130 @@ class CollegeDestinationListView(
         return self.request.user.accepted_terms and not self.request.user.is_banned
 
     template_name = "destinations/college_list.html"
+
+
+class ScattergramView(
+    LoginRequiredMixin, UserPassesTestMixin, TemplateView
+):  # pylint: disable=too-many-ancestors
+    template_name = "destinations/scattergrams.html"
+
+    ACCEPTED_STATUSES = {
+        Decision.ADMIT,
+        Decision.WAITLIST_ADMIT,
+        Decision.DEFER_ADMIT,
+        Decision.DEFER_WL_A,
+    }
+    REJECTED_STATUSES = {
+        Decision.DENY,
+        Decision.WAITLIST_DENY,
+        Decision.DEFER_DENY,
+        Decision.DEFER_WL_D,
+    }
+
+    @staticmethod
+    def _get_axis_choices() -> List[tuple]:
+        return [("GPA", "GPA")] + list(TestScore.TEST_TYPES)
+
+    @staticmethod
+    def _get_user_field_value(
+        user: User, field: str, scores_by_type: Dict[str, int]
+    ) -> Optional[float]:
+        if field == "GPA":
+            return float(user.GPA) if user.GPA is not None else None
+        score = scores_by_type.get(field)
+        return float(score) if score is not None else None
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        axis_choices = self._get_axis_choices()
+        axis_labels = dict(axis_choices)
+
+        x_field = self.request.GET.get("x", TestScore.SAT_TOTAL)
+        if x_field not in axis_labels:
+            x_field = TestScore.SAT_TOTAL
+
+        y_field = self.request.GET.get("y", "GPA")
+        if y_field not in axis_labels:
+            y_field = "GPA"
+
+        available_years = get_available_graduation_years()
+        year_param = self.request.GET.get("year")
+        if year_param and year_param.isdigit() and int(year_param) > 0:
+            selected_year: Optional[int] = int(year_param)
+        elif available_years:
+            selected_year = available_years[0]
+        else:
+            selected_year = None
+
+        college_id = self.request.GET.get("college")
+        selected_college: Optional[College] = None
+        if college_id and college_id.isdigit():
+            selected_college = get_object_or_404(College, id=int(college_id))
+
+        points = []
+        if selected_college is not None and selected_year is not None:
+            decisions = (
+                Decision.objects.filter(
+                    college=selected_college,
+                    user__publish_data=True,
+                    user__graduation_year=selected_year,
+                )
+                .select_related("user")
+                .prefetch_related("user__testscore_set")
+            )
+
+            for decision in decisions:
+                scores_by_type: Dict[str, int] = {}
+                for ts in decision.user.testscore_set.all():
+                    prev = scores_by_type.get(ts.exam_type)
+                    if prev is None or ts.exam_score > prev:
+                        scores_by_type[ts.exam_type] = ts.exam_score
+
+                x_val = self._get_user_field_value(
+                    decision.user, x_field, scores_by_type
+                )
+                y_val = self._get_user_field_value(
+                    decision.user, y_field, scores_by_type
+                )
+                if x_val is None or y_val is None:
+                    continue
+
+                if decision.admission_status in self.ACCEPTED_STATUSES:
+                    status = "accepted"
+                elif decision.admission_status in self.REJECTED_STATUSES:
+                    status = "rejected"
+                else:
+                    status = "other"
+
+                points.append(
+                    {
+                        "x": x_val,
+                        "y": y_val,
+                        "status": status,
+                        "status_display": decision.get_admission_status_display(),
+                        "decision_type": decision.get_decision_type_display() or "",
+                        "year": decision.user.graduation_year,
+                    }
+                )
+
+        context.update(
+            {
+                "colleges": College.objects.all(),
+                "available_years": available_years,
+                "axis_choices": axis_choices,
+                "selected_college": selected_college,
+                "selected_year": selected_year,
+                "x_field": x_field,
+                "y_field": y_field,
+                "x_label": axis_labels[x_field],
+                "y_label": axis_labels[y_field],
+                "points_json": json.dumps(points),
+                "has_points": len(points) > 0,
+            }
+        )
+        return context
+
+    def test_func(self):
+        assert self.request.user.is_authenticated
+        return self.request.user.accepted_terms and not self.request.user.is_banned
