@@ -1,3 +1,4 @@
+import json
 from unittest.mock import mock_open, patch
 
 from django.core.management import CommandError, call_command
@@ -5,7 +6,8 @@ from django.http import HttpResponseRedirect
 from django.urls import reverse
 
 from ...test import TJDestsTestCase
-from .models import College, Decision
+from ..authentication.models import User
+from .models import College, Decision, TestScore
 
 
 class DestinationsTest(TJDestsTestCase):
@@ -410,11 +412,6 @@ class DestinationsTest(TJDestsTestCase):
 
     def test_scattergrams(self):
         """Tests the scattergrams view."""
-        import json
-
-        from ..authentication.models import User
-        from .models import TestScore
-
         response = self.client.get(reverse("destinations:scattergrams"))
         self.assertEqual(302, response.status_code)
 
