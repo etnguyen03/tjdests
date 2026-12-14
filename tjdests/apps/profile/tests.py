@@ -674,3 +674,45 @@ class ProfileTest(TJDestsTestCase):
         )
         self.assertEqual(302, response.status_code)
         self.assertEqual(0, Decision.objects.filter(id=decision.id).count())
+
+    def test_password_change(self):
+        """Tests ProfilePasswordChangeView."""
+        url = reverse("profile:password_change")
+
+        # Unauthenticated user is redirected to login
+        response = self.client.get(url)
+        self.assertRedirects(response, reverse("authentication:login") + f"?next={url}")
+
+        user = self.login(make_senior=True, make_student=True, accept_tos=True)
+        user.set_password("old-password-123")
+        user.save()
+        self.client.force_login(user)
+
+        response = self.client.get(url)
+        self.assertEqual(200, response.status_code)
+
+        # Wrong old password should fail
+        response = self.client.post(
+            url,
+            {
+                "old_password": "wrong-password",
+                "new_password1": "New-password-456!",
+                "new_password2": "New-password-456!",
+            },
+        )
+        self.assertEqual(200, response.status_code)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("old-password-123"))
+
+        # Valid password change should succeed and redirect to profile:index
+        response = self.client.post(
+            url,
+            {
+                "old_password": "old-password-123",
+                "new_password1": "New-password-456!",
+                "new_password2": "New-password-456!",
+            },
+        )
+        self.assertRedirects(response, reverse("profile:index"))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("New-password-456!"))

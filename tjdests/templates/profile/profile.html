@@ -9,6 +9,9 @@
     {% else %}
         <p id="without-nickname">You are {{ request.user.username }}, {{ request.user.first_name }} {{ request.user.last_name }}.</p>
     {% endif %}
+    <div class="mb-3">
+        <a href="{% url "profile:password_change" %}" class="btn btn-outline-secondary">Change password</a>
+    </div>
     <h4>Personal Information, Data Publication, College Attending, Biography</h4>
     <div class="container">
         {% if request.user.can_update_profile %}

@@ -3,10 +3,11 @@ from typing import Any, Dict
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import HttpRequest
 from django.shortcuts import render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DeleteView, UpdateView
 
 from tjdests.apps.authentication.decorators import require_accept_tos
@@ -39,6 +40,14 @@ def profile_view(request: HttpRequest):
     }
 
     return render(request, "profile/profile.html", context=context)
+
+
+class ProfilePasswordChangeView(
+    LoginRequiredMixin, SuccessMessageMixin, PasswordChangeView
+):
+    template_name = "profile/password_change.html"
+    success_url = reverse_lazy("profile:index")
+    success_message = "Your password has been changed."
 
 
 class TestScoreCreateView(
