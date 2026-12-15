@@ -57,8 +57,15 @@ class StudentDestinationListView(
     def get_queryset(self):
         # Superusers can use the "all" GET parameter to see all data
         form = FilterForm(self.request.GET or None)
-        
-        # Getting Queryset  
+
+        # A malformed or unknown college id is a 404, not a silently ignored filter
+        college_id = self.request.GET.get("college", "")
+        if college_id:
+            if not college_id.isdigit():
+                raise Http404()
+            get_object_or_404(College, id=college_id)
+
+        # Getting Queryset
         if self.request.GET.get("all", None) is not None:
             if self.request.user.is_superuser and self.request.user.is_staff:
                 queryset = User.objects.all()
