@@ -1,0 +1,6 @@
+{% load crispy_forms_tags %}
+<div class="college-result-fields">
+    <div class="college-result-college">{{ result_form.college|as_crispy_field }}</div>
+    {{ result_form.decision_type|as_crispy_field }}
+    {{ result_form.admission_status|as_crispy_field }}
+</div>

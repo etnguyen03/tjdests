@@ -2,10 +2,11 @@
 {% load django_bootstrap5 %}
 
 <!doctype html>
-<html lang="en" data-bs-theme="auto">
+<html lang="en" data-bs-theme="light">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <script src="{% static 'theme.js' %}"></script>
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.1.1/css/all.min.css">
 
@@ -16,9 +17,10 @@
 
         <script src="{% static "tom-select.complete.min.js" %}" integrity="sha384-Hnof5Csstpcrk+thlHZ8VXXkD/Wk96gkCvwIvpwYLBVIAPyQA3gkqcPO+RwLARmZ"></script>
         <link rel="stylesheet" href="{% static "tom-select.bootstrap5.css" %}" integrity="sha384-3syGtcTzvEB6zjzJ4BQ2loMdsaYaxAjWjD3GcbCLAPAE2XkENSR94WcY8c3g5lNu" />
-        <link href="{% static "bios.css" %}" rel="stylesheet">
+        <link href="{% static "bios.css" %}?v=5" rel="stylesheet">
 
-        <script src="{% static "main.js" %}"></script>
+        <script src="{% static "main.js" %}?v=3"></script>
+        <script src="{% static "destination-search.js" %}?v=3" defer></script>
 
         <title>{{ settings.BRANDING_NAME }}</title>
     </head>
@@ -31,13 +33,13 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <div class="collapse navbar-collapse order-3 order-lg-0" id="navbarSupportedContent">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url "destinations:students" %}">Students</a>
+                            <a class="nav-link" href="{% url "destinations:students" %}{% if selected_year %}?year={{ selected_year }}{% endif %}">Students</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url "destinations:colleges" %}">Colleges</a>
+                            <a class="nav-link text-reset-case" href="{% url "destinations:colleges" %}{% if selected_year %}?year={{ selected_year }}{% endif %}">Colleges</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="{% url "destinations:scattergrams" %}">Scattergrams</a>
@@ -58,7 +60,7 @@
             </div>
         </nav>
 
-        <div class="container pt-3">
+        <main class="container py-4" id="content">
             {% if settings.GLOBAL_MESSAGE %}
                 <div class="alert alert-warning" role="alert">
                     {{ settings.GLOBAL_MESSAGE|safe }}
@@ -76,9 +78,7 @@
                 </div>
             {% endif %}
 
-            <div id="content">
-                {% block content %}{% endblock %}
-            </div>
-        </div>
+            {% block content %}{% endblock %}
+        </main>
     </body>
 </html>

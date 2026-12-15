@@ -184,23 +184,4 @@
     </script>
 {% endif %}
 
-<script>
-    (function restoreGraduationYear() {
-        const url = new URL(window.location);
-        if (url.searchParams.has('year')) {
-            return;
-        }
-        const saved = localStorage.getItem('graduationYear');
-        const yearSelect = document.getElementById('year-select');
-        const exists = Array.from(yearSelect.options).some(option => option.value === saved);
-        if (saved && exists) {
-            yearSelect.value = saved;
-        }
-    })();
-
-    document.getElementById('year-select').addEventListener('change', function () {
-        localStorage.setItem('graduationYear', this.value);
-    });
-</script>
-
 {% endblock %}

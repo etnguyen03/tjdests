@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 
-{% load crispy_forms_tags %}
-
 {% block content %}
-    <h2>Add decision</h2>
-
-    <div class="container">
-        <form method="post">
+    <div class="mx-auto" style="max-width: 42rem;">
+        <a href="{% url 'profile:index' %}#college-results" class="link-secondary small">Back to profile</a>
+        <h2 class="mt-2 mb-3">{% if object %}Edit college result{% else %}Add college result{% endif %}</h2>
+        <form method="post" class="college-result-card" data-result-editor>
             {% csrf_token %}
-            {{ form|crispy }}
-            <input type="submit" value="Add decision" class="btn btn-primary">
+            {{ form.non_field_errors }}
+            {% include "profile/result_fields.html" with result_form=form %}
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Save result</button>
+                {% if not object %}<button type="submit" name="add_another" value="1" class="btn btn-sm btn-outline-secondary">Save and add another</button>{% endif %}
+            </div>
         </form>
     </div>
-
 {% endblock %}

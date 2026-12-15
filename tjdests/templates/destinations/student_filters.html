@@ -1,0 +1,31 @@
+<details class="student-filters">
+    <summary class="d-inline-flex align-items-center gap-2 text-body fw-semibold" style="cursor: pointer;">
+        <i class="fas fa-sliders-h" aria-hidden="true"></i> Filters
+        <span data-filter-count class="badge text-bg-secondary" {% if not active_filter_count %}hidden{% endif %}>{{ active_filter_count }}</span>
+        <span aria-hidden="true">▾</span>
+    </summary>
+    <div class="border-top mt-2 pt-3">
+        <div class="row g-3">
+            {% include "destinations/filter_range.html" with label="GPA" minimum=filters.gpa_min maximum=filters.gpa_max floor=0 ceiling=5 step="0.01" %}
+            {% include "destinations/filter_range.html" with label="SAT total" minimum=filters.sat_min maximum=filters.sat_max floor=400 ceiling=1600 step=10 %}
+            {% include "destinations/filter_range.html" with label="ACT composite" minimum=filters.act_min maximum=filters.act_max floor=1 ceiling=36 step=1 %}
+        </div>
+        <div class="row g-3 mt-1">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ filters.college.id_for_label }}">College</label>
+                {{ filters.college }}
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ filters.decision_type.id_for_label }}">Decision type</label>
+                {{ filters.decision_type }}
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ filters.admission_type.id_for_label }}">Admission type</label>
+                {{ filters.admission_type }}
+            </div>
+        </div>
+        <div class="text-end mt-2">
+            <button type="button" class="btn btn-sm btn-link text-body-secondary" data-clear-filters>Clear filters</button>
+        </div>
+    </div>
+</details>

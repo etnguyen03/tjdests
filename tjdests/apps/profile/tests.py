@@ -11,6 +11,18 @@ from tjdests.test import TJDestsTestCase
 class ProfileTest(TJDestsTestCase):
     """Tests for the Profile app."""
 
+    def test_biography_preview_formats_without_saving(self):
+        user = self.login(accept_tos=True, make_student=True, make_senior=True)
+        response = self.client.post(
+            reverse("profile:biography_preview"),
+            {"biography": "# Heading\n\n**Bold** <script>alert(1)</script>"},
+        )
+        self.assertContains(response, "<h1>Heading</h1>")
+        self.assertContains(response, "<strong>Bold</strong>")
+        self.assertNotContains(response, "<script>")
+        user.refresh_from_db()
+        self.assertEqual(user.biography, "")
+
     def test_profile_view(self):
         """Tests views.profile_view."""
 
@@ -34,6 +46,12 @@ class ProfileTest(TJDestsTestCase):
         user = self.login(accept_tos=True, make_student=True)
         response = self.client.get(reverse("profile:index"))
         self.assertEqual(200, response.status_code)
+
+        self.assertContains(response, "Preview the profile editor")
+        response = self.client.post(reverse("profile:index"), {"biography": "preview"})
+        self.assertEqual(403, response.status_code)
+
+        user = self.login(accept_tos=True, make_student=True, make_senior=True)
 
         # POST submit the profile form
         response = self.client.post(

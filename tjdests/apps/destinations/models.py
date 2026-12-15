@@ -7,8 +7,27 @@ class College(models.Model):
     name = models.CharField(max_length=250, null=False, blank=False)
     location = models.CharField(max_length=250, null=False, blank=False)
 
+    @property
+    def display_name(self):
+        if not self.name.isupper():
+            return self.name
+        words = self.name.title().split()
+        for index, word in enumerate(words):
+            if index and word.lower() in {"of", "the", "and", "at", "in", "for"}:
+                words[index] = word.lower()
+            elif word.upper() in {"UCLA", "UC", "SUNY", "CUNY", "MIT", "UVA", "NYU", "UCF", "USC", "LSU", "UAB", "UCI", "UCSB", "UCSD", "UCSF", "UCSC", "UT", "UNC", "NC", "A&M"}:
+                words[index] = word.upper()
+        return " ".join(words)
+
+    @property
+    def display_location(self):
+        city, separator, region = self.location.partition(",")
+        if city.isupper():
+            city = city.title()
+        return city + separator + region
+
     def __str__(self):
-        return f"{self.name} - {self.location}"
+        return f"{self.display_name} - {self.display_location}"
 
     class Meta:
         ordering = ["name", "location"]

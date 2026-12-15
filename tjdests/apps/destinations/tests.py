@@ -13,6 +13,44 @@ from .models import College, Decision, TestScore
 class DestinationsTest(TJDestsTestCase):
     """Tests the destinations app."""
 
+    @patch("tjdests.apps.destinations.views.get_current_academic_year", return_value=2029)
+    def test_class_year_access(self, _current_year):
+        viewer = self.login(make_student=True, accept_tos=True)
+        viewer.graduation_year = 2028
+        viewer.save()
+        college = College.objects.create(name="Class year university")
+        for year in (2027, 2028, 2029):
+            student = User.objects.create(
+                username=f"student{year}", graduation_year=year, publish_data=True
+            )
+            Decision.objects.create(
+                college=college, user=student, decision_type="ED", admission_status="ADMIT"
+            )
+
+        for page in ("students", "colleges"):
+            url = reverse(f"destinations:{page}")
+            for year in (2027, 2028):
+                response = self.client.get(url, {"year": year})
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["object_list"])
+                self.assertNotIn(2029, response.context["available_years"])
+            self.assertEqual(self.client.get(url, {"year": 2029}).status_code, 403)
+            response = self.client.get(url)
+            self.assertEqual(response.context["selected_year"], 2028)
+            self.assertTrue(response.context["object_list"])
+
+        viewer.graduation_year = 0
+        viewer.save()
+        for page in ("students", "colleges"):
+            response = self.client.get(reverse(f"destinations:{page}"))
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.context["object_list"])
+            self.assertEqual(response.context["available_years"], [])
+            self.assertEqual(
+                self.client.get(reverse(f"destinations:{page}"), {"year": 2027}).status_code,
+                403,
+            )
+
     def test_destinations_list(self):
         """Tests the destinations list page."""
         # Test as an unauthenticated user.
@@ -481,3 +519,9 @@ class DestinationsTest(TJDestsTestCase):
         statuses = {p["x"]: p["status"] for p in points}
         self.assertEqual("accepted", statuses[1550.0])
         self.assertEqual("rejected", statuses[1400.0])
+
+        response = self.client.get(
+            reverse("destinations:scattergrams"),
+            data={"college": college.id, "year": user.graduation_year + 1},
+        )
+        self.assertEqual(403, response.status_code)

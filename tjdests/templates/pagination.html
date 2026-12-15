@@ -1,45 +1,55 @@
 {% if is_paginated %}
-<nav aria-label="Page navigation">
-  <ul class="pagination justify-content-center flex-wrap">
-    {% if page_obj.has_previous %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.college %}&college={{ request.GET.college }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}" aria-label="Previous">
-          <span aria-hidden="true">&laquo;</span>
-        </a>
-      </li>
-    {% else %}
-      <li class="page-item disabled">
-        <a class="page-link" href="#" tabindex="-1" aria-disabled="true" aria-label="Previous">
-          <span aria-hidden="true">&laquo;</span>
-        </a>
-      </li>
+<nav class="d-flex flex-wrap align-items-center gap-2 my-3 {% if compact %}justify-content-end{% else %}justify-content-center{% endif %}"
+     aria-label="{% if compact %}Results pages, top{% else %}Results pages, bottom{% endif %}">
+    {% if compact %}
+        <span class="small text-body-secondary me-1">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
     {% endif %}
-
-    {% for i in paginator.page_range %}
-      {% if page_obj.number == i %}
-        <li class="page-item active" aria-current="page">
-          <a class="page-link" href="#">{{ i }}</a>
+    <ul class="pagination pagination-sm flex-wrap justify-content-center mb-0">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+            {% if page_obj.has_previous %}
+                <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">
+            {% else %}
+                <span class="page-link" aria-disabled="true" aria-label="Previous page">
+            {% endif %}
+                <span aria-hidden="true">&lsaquo;</span>
+                {% if not compact %}<span class="d-none d-sm-inline">Previous</span>{% endif %}
+            {% if page_obj.has_previous %}</a>{% else %}</span>{% endif %}
         </li>
-      {% else %}
-        <li class="page-item">
-          <a class="page-link" href="?page={{ i }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.college %}&college={{ request.GET.college }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}">{{ i }}</a>
+        {% if not compact %}
+            {% for number in paginator.page_range %}
+                <li class="page-item d-none d-sm-block{% if number == page_obj.number %} active{% endif %}">
+                    {% if number == page_obj.number %}
+                        <span class="page-link" aria-current="page" aria-label="Page {{ number }}">{{ number }}</span>
+                    {% else %}
+                        <a class="page-link" href="{% querystring page=number %}" aria-label="Page {{ number }}">{{ number }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            <li class="page-item dropdown d-sm-none">
+                <button type="button" class="page-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    Page {{ page_obj.number }} of {{ paginator.num_pages }}
+                </button>
+                <ul class="dropdown-menu overflow-auto" style="max-height: 50vh" aria-label="Go to page">
+                    {% for number in paginator.page_range %}
+                        <li>
+                            <a class="dropdown-item{% if number == page_obj.number %} active{% endif %}"
+                               {% if number == page_obj.number %}aria-current="page"{% endif %}
+                               href="{% querystring page=number %}">Page {{ number }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </li>
+        {% endif %}
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+            {% if page_obj.has_next %}
+                <a class="page-link" href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">
+            {% else %}
+                <span class="page-link" aria-disabled="true" aria-label="Next page">
+            {% endif %}
+                {% if not compact %}<span class="d-none d-sm-inline">Next</span>{% endif %}
+                <span aria-hidden="true">&rsaquo;</span>
+            {% if page_obj.has_next %}</a>{% else %}</span>{% endif %}
         </li>
-      {% endif %}
-    {% endfor %}
-
-    {% if page_obj.has_next %}
-      <li class="page-item">
-        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.college %}&college={{ request.GET.college }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}" aria-label="Next">
-          <span aria-hidden="true">&raquo;</span>
-        </a>
-      </li>
-    {% else %}
-      <li class="page-item disabled">
-        <a class="page-link" href="#" tabindex="-1" aria-disabled="true" aria-label="Next">
-          <span aria-hidden="true">&raquo;</span>
-        </a>
-      </li>
-    {% endif %}
-  </ul>
+    </ul>
 </nav>
 {% endif %}

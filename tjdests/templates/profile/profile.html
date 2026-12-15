@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags static %}
 
 {% block content %}
-    <h2>Profile</h2>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h2 class="mb-0">Profile</h2>
+        <button id="theme-toggle" class="btn btn-outline-secondary btn-sm" type="button">Dark mode</button>
+    </div>
     {% if request.user.nickname %}
         <p id="with-nickname">You are {{ request.user.username }}, {{ request.user.first_name }} {{ request.user.last_name }} ({{ request.user.nickname }}).</p>
     {% else %}
@@ -12,116 +15,119 @@
     <div class="mb-3">
         <a href="{% url "profile:password_change" %}" class="btn btn-outline-secondary">Change password</a>
     </div>
-    <h4>Personal Information, Data Publication, College Attending, Biography</h4>
-    <div class="container">
-        {% if request.user.can_update_profile %}
+    {% if request.user.can_update_profile %}
+        <div class="profile-overview">
+        <section class="mt-4 mb-4" id="college-results" data-profile-results>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <h3 class="h5 mb-0">College results</h3>
+                <a href="{% url 'profile:decision_add' %}" data-inline-result class="btn btn-sm btn-outline-secondary">Add college result</a>
+            </div>
+            <div data-new-result></div>
+            <div class="college-result-list">
+                {% for decision in decisions_list %}
+                    <article class="college-result-card" data-result-card>
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <h4 class="h6 mb-1">{{ decision.college.display_name }}</h4>
+                                <div class="small text-body-secondary">
+                                    {{ decision.get_decision_type_display }} / {{ decision.get_admission_status_display }}{% if request.user.attending_decision == decision %} / Attending{% endif %}
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 align-items-start">
+                                <a href="{% url 'profile:decision_edit' decision.id %}" data-inline-result class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <a href="{% url 'profile:decision_delete' decision.id %}" class="btn btn-sm btn-link text-body-secondary">Remove</a>
+                            </div>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p class="small text-body-secondary mb-0">No college results added yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+        <script src="{% static 'profile-results.js' %}?v=3" defer></script>
+
+        <section class="mt-4 mb-4" id="test-scores" data-profile-results>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <h3 class="h5 mb-0">Test scores</h3>
+                <a href="{% url 'profile:testscores_add' %}" data-inline-result class="btn btn-sm btn-outline-secondary">Add test score</a>
+            </div>
+            <div data-new-result></div>
+            <div class="college-result-list">
+                {% for score in test_scores_list %}
+                    <article class="college-result-card d-flex flex-wrap justify-content-between gap-2" data-result-card>
+                        <div>
+                            <h4 class="h6 mb-1">{{ score.get_exam_type_display }}</h4>
+                            <div class="small text-body-secondary">{{ score.exam_score }}</div>
+                        </div>
+                        <div class="d-flex gap-2 align-items-start">
+                            <a href="{% url 'profile:testscores_edit' score.id %}" data-inline-result class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a href="{% url 'profile:testscores_delete' score.id %}" class="btn btn-sm btn-link text-body-secondary">Remove</a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p class="small text-body-secondary mb-0">No test scores added yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+        </div>
+        <h3 class="h5 mt-4">About you</h3>
+        <div class="college-result-card">
             {% if not request.user.publish_data %}
                 <div class="alert alert-warning" role="alert">
                     Your profile is currently hidden. You can publish your profile by marking the "publish my data" checkbox and submit this form.
                 </div>
             {% endif %}
-            {% crispy profile_form %}
-        {% else %}
-            <p>You cannot publish data - profile updates are only available for graduated students and current seniors.</p>
-        {% endif %}
-    </div>
-
-    <h4>Decisions</h4>
-    <div class="container">
-        {% if request.user.can_update_profile %}
-            <div class="pt-3 pb-3">
-                <a href="{% url "profile:decision_add" %}" class="btn btn-outline-primary">Add decision</a>
+            <div data-biography-editor="{% url 'profile:biography_preview' %}">
+                {% crispy profile_form %}
             </div>
+            <script src="{% static 'biography-editor.js' %}" defer></script>
+        </div>
 
-            <p>Your current decisions are:</p>
-
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">University Name</th>
-                        <th scope="col">Admissions Round</th>
-                        <th scope="col">Result</th>
-                        <th scope="col"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for decision in decisions_list %}
-                        <tr>
-                            <td>{{ decision.college.name }}</td>
-                            <td>{{ decision.get_decision_type_display }}</td>
-                            <td>{{ decision.get_admission_status_display }}{% if request.user.attending_decision == decision %}, Attending{% endif %}</td>
-                            <td>
-                                {# edit button #}
-                                <a href="{% url "profile:decision_edit" decision.id %}" class="btn btn-outline-warning" aria-label="Edit">
-                                    <i class="fas fa-pencil-alt"></i>
-                                </a>
-                                {# delete #}
-                                <a href="{% url "profile:decision_delete" decision.id %}" class="btn btn-outline-danger" aria-label="Delete">
-                                    <i class="far fa-trash-alt"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td>There is no data to display.</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p>You cannot add decisions - profile updates are only available for graduated students and current seniors.</p>
-        {% endif %}
-    </div>
-
-    <h4>Test Scores</h4>
-    <div class="container">
-        {% if request.user.can_update_profile %}
-            <div class="pt-3 pb-3">
-                <a href="{% url "profile:testscores_add" %}" class="btn btn-outline-primary">Add test score</a>
+    {% else %}
+        <p>Profile updates are only available for graduated students and current seniors.</p>
+        <details>
+            <summary class="text-body-secondary">Preview the profile editor</summary>
+            <div class="mt-3" data-profile-draft="{{ request.user.pk }}">
+                <p class="small text-body-secondary">Try the senior profile, college results, and test scores. Draft changes stay in this browser.</p>
+                <div class="profile-overview">
+                <section class="border-top pt-3 mt-4" data-draft-collection="college-results">
+                    <h3 class="h5">College results</h3>
+                    <details>
+                        <summary>Add college result</summary>
+                        <form class="mt-3 college-result-card" method="post" data-draft-entry>
+                            <fieldset disabled>
+                                {% include "profile/result_fields.html" with result_form=draft_decision_form %}
+                                <button class="btn btn-outline-primary btn-sm" type="submit">Save result</button>
+                            </fieldset>
+                        </form>
+                    </details>
+                    <ul class="college-result-list list-unstyled mt-2" data-local-results></ul>
+                    <p class="small text-body-secondary" role="status" data-local-results-status></p>
+                </section>
+                <section class="border-top pt-3 mt-4" data-draft-collection="test-scores">
+                    <h3 class="h5">Test scores</h3>
+                    <details>
+                        <summary>Add test score</summary>
+                        <form class="mt-3 college-result-card" method="post" data-draft-entry>
+                            <fieldset disabled>
+                                {{ draft_score_form|crispy }}
+                                <button class="btn btn-outline-primary btn-sm" type="submit">Save score</button>
+                            </fieldset>
+                        </form>
+                    </details>
+                    <ul class="college-result-list list-unstyled mt-2" data-local-results></ul>
+                    <p class="small text-body-secondary" role="status" data-local-results-status></p>
+                </section>
+                </div>
+                <h3 class="h5 mt-4">About you</h3>
+                <fieldset class="college-result-card" disabled data-draft-fields data-biography-editor="">
+                    {% crispy profile_form %}
+                </fieldset>
+                <button type="button" class="btn btn-sm btn-link text-body-secondary px-0" data-clear-draft>Reset draft</button>
+                <span class="small text-body-secondary ms-2" role="status" data-draft-status></span>
             </div>
-
-            <p>Your current test scores are:</p>
-
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">Exam Type</th>
-                        <th scope="col">Exam Score</th>
-                        <th scope="col"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for score in test_scores_list %}
-                        <tr>
-                            <td>{{ score.get_exam_type_display }}</td>
-                            <td>{{ score.exam_score }}</td>
-                            <td>
-                                {# edit button #}
-                                <a href="{% url "profile:testscores_edit" score.id %}" class="btn btn-outline-warning" aria-label="Edit">
-                                    <i class="fas fa-pencil-alt"></i>
-                                </a>
-                                {# delete #}
-                                <a href="{% url "profile:testscores_delete" score.id %}" class="btn btn-outline-danger" aria-label="Delete">
-                                    <i class="far fa-trash-alt"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td>There is no data to display.</td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p>You cannot add test scores - profile updates are only available for graduated students and current seniors.</p>
-        {% endif %}
-    </div>
-
-
+            <script src="{% static 'profile-draft.js' %}?v=4" defer></script>
+            <script src="{% static 'biography-editor.js' %}" defer></script>
+        </details>
+    {% endif %}
 {% endblock %}

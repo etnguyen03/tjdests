@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.generic import ListView, TemplateView
 
 from ..authentication.models import User
+from .filters import StudentFilters
 from .models import College, Decision, TestScore
 
 
@@ -23,12 +24,16 @@ def get_current_academic_year() -> int:
         return current_year
 
 
-def get_available_graduation_years() -> List[int]:
+def get_available_graduation_years(user: User) -> List[int]:
     """Get list of available graduation years from published user data."""
     current_year = get_current_academic_year()
 
     years = (
-        User.objects.filter(publish_data=True, graduation_year__gt=0)
+        User.objects.filter(
+            publish_data=True,
+            graduation_year__gt=0,
+            graduation_year__lte=user.graduation_year,
+        )
         .values_list("graduation_year", flat=True)
         .distinct()
         .order_by("-graduation_year")
@@ -36,15 +41,29 @@ def get_available_graduation_years() -> List[int]:
 
     years_list = list(years)
 
-    # Ensure current senior class is always included as first option
-    if current_year not in years_list:
-        years_list.insert(0, current_year)
-    else:
-        # Move current year to first position if it's not already there
-        years_list.remove(current_year)
-        years_list.insert(0, current_year)
+    # Include the default year even if it has no published data yet.
+    default_year = min(current_year, user.graduation_year)
+    if default_year and default_year not in years_list:
+        years_list.append(default_year)
 
-    return years_list
+    return sorted(years_list, reverse=True)
+
+
+def get_selected_year(request) -> int:
+    """Resolve the requested year and enforce the viewer's class boundary."""
+    year = request.GET.get("year")
+    if year is not None:
+        if not year.isascii() or not year.isdigit() or int(year) == 0:
+            raise Http404()
+        selected_year = int(year)
+        if selected_year > request.user.graduation_year:
+            raise PermissionDenied()
+        request.session["graduation_year"] = selected_year
+        return selected_year
+    saved_year = request.session.get("graduation_year")
+    if isinstance(saved_year, int) and 0 < saved_year <= request.user.graduation_year:
+        return saved_year
+    return min(get_current_academic_year(), request.user.graduation_year)
 
 
 class StudentDestinationListView(
@@ -64,27 +83,19 @@ class StudentDestinationListView(
             queryset = User.objects.filter(publish_data=True)
 
         # Filter by graduation year
-        graduation_year = self.request.GET.get("year", None)
-        if graduation_year is not None:
-            if not graduation_year.isdigit() or int(graduation_year) == 0:
-                raise Http404()
-            queryset = queryset.filter(graduation_year=int(graduation_year))
-        else:
-            # Default to current academic year
-            current_academic_year = get_current_academic_year()
-            queryset = queryset.filter(graduation_year=current_academic_year)
+        year = get_selected_year(self.request)
+        queryset = queryset.filter(graduation_year=year)
+        if not self.request.user.graduation_year:
+            queryset = queryset.none()
 
         queryset = queryset.order_by("last_name", "preferred_name").prefetch_related(
-            "testscore_set"
+            "testscore_set", "decision_set__college"
         )
 
-        college_id: Optional[str] = self.request.GET.get("college", None)
-        if college_id is not None:
-            if not college_id.isdigit():
-                raise Http404()
-
-            get_object_or_404(College, id=college_id)
-            queryset = queryset.filter(decision__college__id=college_id)
+        self.filters = StudentFilters(self.request.GET, year)
+        if not self.filters.is_valid():
+            raise Http404()
+        queryset = self.filters.apply(queryset)
 
         search_query = self.request.GET.get("q", None)
         if search_query is not None:
@@ -104,22 +115,19 @@ class StudentDestinationListView(
     ):  # pylint: disable=unused-argument
         context = super().get_context_data(**kwargs)
 
-        college_id: Optional[str] = self.request.GET.get("college", None)
-        if college_id is not None:
-            context["college"] = get_object_or_404(College, id=college_id)
+        context["filters"] = self.filters
+        context["active_filter_count"] = sum(
+            value is not None and value != "" for value in self.filters.cleaned_data.values()
+        )
 
         search_query = self.request.GET.get("q", None)
         if search_query is not None:
             context["search_query"] = search_query
 
         # Add graduation year context
-        graduation_year = self.request.GET.get("year", None)
-        if graduation_year is not None:
-            context["selected_year"] = int(graduation_year)
-        else:
-            context["selected_year"] = get_current_academic_year()
+        context["selected_year"] = get_selected_year(self.request)
 
-        context["available_years"] = get_available_graduation_years()
+        context["available_years"] = get_available_graduation_years(self.request.user)
         context["current_academic_year"] = get_current_academic_year()
 
         return context
@@ -147,15 +155,9 @@ class CollegeDestinationListView(
             queryset = College.objects.all()
 
         # Get graduation year filter
-        graduation_year = self.request.GET.get("year", None)
-        if graduation_year is not None:
-            if not graduation_year.isdigit() or int(graduation_year) == 0:
-                raise Http404()
-            year_filter = Q(decision__user__graduation_year=int(graduation_year))
-        else:
-            # Default to current academic year
-            current_academic_year = get_current_academic_year()
-            year_filter = Q(decision__user__graduation_year=current_academic_year)
+        year_filter = Q(decision__user__graduation_year=get_selected_year(self.request))
+        if not self.request.user.graduation_year:
+            return queryset.none()
 
         queryset = (
             queryset.annotate(  # type: ignore  # mypy is annoying
@@ -263,10 +265,24 @@ class CollegeDestinationListView(
                 ),
             )
             .filter(count_decisions__gte=1)
-            .order_by("name")
+
         )
 
-        return queryset
+        sort = self.request.GET.get("sort", "applications")
+        column = sort.removesuffix("_reverse")
+        fields = {
+            "name": "name",
+            "applications": "count_decisions",
+            "attending": "count_attending",
+            "admitted": "count_admit",
+            "waitlisted": "count_waitlist",
+            "denied": "count_deny",
+        }
+        if column not in fields:
+            sort = column = "applications"
+        descending = (column != "name") != sort.endswith("_reverse")
+        direction = "-" if descending else ""
+        return queryset.order_by(direction + fields[column], "name", "pk")
 
     def get_context_data(
         self, *, object_list=None, **kwargs
@@ -278,14 +294,43 @@ class CollegeDestinationListView(
             context["search_query"] = search_query
 
         # Add graduation year context
-        graduation_year = self.request.GET.get("year", None)
-        if graduation_year is not None:
-            context["selected_year"] = int(graduation_year)
-        else:
-            context["selected_year"] = get_current_academic_year()
+        context["selected_year"] = get_selected_year(self.request)
 
-        context["available_years"] = get_available_graduation_years()
+        context["available_years"] = get_available_graduation_years(self.request.user)
         context["current_academic_year"] = get_current_academic_year()
+
+        colleges = list(context["object_list"])
+        decisions = Decision.objects.filter(
+            college__in=colleges,
+            user__publish_data=True,
+            user__graduation_year=context["selected_year"],
+            user__GPA__isnull=False,
+        ).select_related("user").prefetch_related("user__testscore_set")
+        points_by_college = {college.id: [] for college in colleges}
+        for decision in decisions:
+            for score in decision.user.testscore_set.all():
+                if score.exam_type != "SAT_TOTAL" or not 400 <= score.exam_score <= 1600:
+                    continue
+                gpa = float(decision.user.GPA)
+                if not 0 <= gpa <= 5:
+                    continue
+                status = decision.admission_status
+                if "ADMIT" in status:
+                    color = "#198754"
+                elif "DENY" in status:
+                    color = "#dc3545"
+                else:
+                    color = "#b7791f"
+                points_by_college[decision.college_id].append({
+                    "x": 50 + (score.exam_score - 400) / 1200 * 500,
+                    "y": 230 - gpa / 5 * 200,
+                    "gpa": gpa,
+                    "sat": score.exam_score,
+                    "status": decision.get_admission_status_display(),
+                    "color": color,
+                })
+        for college in colleges:
+            college.scatter_points = points_by_college[college.id]
 
         return context
 
@@ -341,14 +386,8 @@ class ScattergramView(
         if y_field not in axis_labels:
             y_field = "GPA"
 
-        available_years = get_available_graduation_years()
-        year_param = self.request.GET.get("year")
-        if year_param and year_param.isdigit() and int(year_param) > 0:
-            selected_year: Optional[int] = int(year_param)
-        elif available_years:
-            selected_year = available_years[0]
-        else:
-            selected_year = None
+        available_years = get_available_graduation_years(self.request.user)
+        selected_year = get_selected_year(self.request)
 
         college_id = self.request.GET.get("college")
         selected_college: Optional[College] = None
@@ -356,7 +395,7 @@ class ScattergramView(
             selected_college = get_object_or_404(College, id=int(college_id))
 
         points = []
-        if selected_college is not None and selected_year is not None:
+        if selected_college is not None and selected_year:
             decisions = (
                 Decision.objects.filter(
                     college=selected_college,

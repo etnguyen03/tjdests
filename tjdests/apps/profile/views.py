@@ -5,13 +5,16 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
-from django.http import HttpRequest
+from django.core.exceptions import PermissionDenied
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse, reverse_lazy
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, UpdateView
 
 from tjdests.apps.authentication.decorators import require_accept_tos
 from tjdests.apps.destinations.models import Decision, TestScore
+from tjdests.apps.destinations.templatetags.markdown import convert_markdown
 
 from .forms import DecisionForm, ProfilePublishForm, TestScoreForm
 
@@ -25,6 +28,8 @@ def profile_view(request: HttpRequest):
 
     # A POST request would mean that the user is saving their profile publication status
     if request.method == "POST":
+        if not request.user.can_update_profile:
+            raise PermissionDenied()
         profile_form = ProfilePublishForm(request.POST, instance=request.user)
         if profile_form.is_valid():
             profile_form.save()
@@ -38,6 +43,11 @@ def profile_view(request: HttpRequest):
         "decisions_list": decisions,
         "profile_form": profile_form,
     }
+    if not request.user.can_update_profile:
+        context.update(
+            draft_decision_form=DecisionForm(auto_id="draft_%s", request=request),
+            draft_score_form=TestScoreForm(auto_id="draft_%s"),
+        )
 
     return render(request, "profile/profile.html", context=context)
 
@@ -48,6 +58,15 @@ class ProfilePasswordChangeView(
     template_name = "profile/password_change.html"
     success_url = reverse_lazy("profile:index")
     success_message = "Your password has been changed."
+
+
+@login_required
+@require_accept_tos
+@require_POST
+def biography_preview(request: HttpRequest):
+    if not request.user.can_update_profile:
+        raise PermissionDenied()
+    return HttpResponse(convert_markdown(request.POST.get("biography", "")[:1500]))
 
 
 class TestScoreCreateView(
@@ -138,6 +157,8 @@ class DecisionCreateView(
         return self.request.user.can_update_profile and self.request.user.accepted_terms
 
     def get_success_url(self):
+        if "add_another" in self.request.POST:
+            return reverse("profile:decision_add")
         return reverse("profile:index")
 
 
