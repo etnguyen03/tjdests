@@ -3,147 +3,106 @@
 
 
 {% block content %}
-    <h2>Student Destinations by College</h2>
+<div class="college-page">
+    {% include "destinations/class_picker.html" with title="Student destinations by college" %}
 
     <p><b>Note</b>: All data is self-reported. We do not make any claim as to the accuracy of this data.</p>
 
-    {% if search_query %}
-        <p>
-            Only showing colleges matching {{ search_query }}.
-            Navigate <a href="{% url "destinations:colleges" %}?year={{ selected_year }}">here</a> to reset.
-        </p>
-    {% endif %}
-
     <div class="container pb-3">
-        <form method="get" class="row g-3 align-items-end">
+        <form method="get" class="row g-3 align-items-end auto-search">
             <div class="col-md-8">
                 <div class="input-group">
                     <div class="input-group-text"><label for="search"><i class="fas fa-search" aria-label="Search"></i></label></div>
-                    <input type="hidden" name="year" value="{{ selected_year }}">
+                    {% if selected_year %}<input type="hidden" name="year" value="{{ selected_year }}">{% endif %}
                     <input type="search" name="q" id="search" data-toggle="tooltip" data-bs-placement="bottom"
                            title="Filter by college name, city, or state abbreviation" aria-label="Search"
-                           class="form-control" placeholder="Search" value="{{ search_query }}">
+                           class="form-control" placeholder="Search colleges" value="{{ search_query }}">
                 </div>
             </div>
-            <div class="col-md-4">
-                <select id="graduation-year" class="form-select" onchange="changeGraduationYear(this.value)" aria-label="Graduation Year">
-                    {% for year in available_years %}
-                        <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
-                            Class of {{ year }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
+            <input type="hidden" name="sort" value="{{ request.GET.sort|default:'applications' }}">
         </form>
     </div>
-    
-    <script>
-        const YEAR_KEY = 'graduationYear';
 
-        (function restoreGraduationYear() {
-            const url = new URL(window.location);
-            if (url.searchParams.has('year')) {
-                return;
-            }
-            const saved = localStorage.getItem(YEAR_KEY);
-            const exists = Array.from(document.getElementById('graduation-year').options)
-                .some(option => option.value === saved);
-            if (saved && exists && saved != {{ selected_year }}) {
-                url.searchParams.set('year', saved);
-                window.location.replace(url.toString());
-            }
-        })();
+    {% include "pagination.html" with compact=True %}
 
-        function changeGraduationYear(year) {
-            localStorage.setItem(YEAR_KEY, year);
-            const url = new URL(window.location);
-            url.searchParams.set('year', year);
-            window.location.href = url.toString();
-        }
-
-        document.getElementById('search').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                const url = new URL(window.location);
-                const searchValue = this.value.trim();
-                if (searchValue) {
-                    url.searchParams.set('q', searchValue);
-                } else {
-                    url.searchParams.delete('q');
-                }
-                window.location.href = url.toString();
-            }
-        });
-    </script>
-
-    <div class="row py-3">
-        <div class="col justify-content-center">
-            {% include "pagination.html" %}
-        </div>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table">
+    <div class="table-responsive" data-results-content>
+        <table class="table align-middle">
             <thead>
                 <tr>
-                    <th scope="col">University Name, Location</th>
-                    <th scope="col">Total Applications</th>
-                    <th scope="col">Attending</th>
-                    <th scope="col">Admitted</th>
-                    <th scope="col">Waitlisted</th>
-                    <th scope="col">Waitlist-Admitted</th>
-                    <th scope="col">Waitlist-Denied</th>
-                    <th scope="col">Deferred</th>
-                    <th scope="col">Deferred-Admitted</th>
-                    <th scope="col">Deferred-Denied</th>
-                    <th scope="col">Deferred-Waitlisted</th>
-                    <th scope="col">Deferred-Waitlisted-Admitted</th>
-                    <th scope="col">Deferred-Waitlisted-Denied</th>
-                    <th scope="col">Denied</th>
+                    <th scope="col"><span class="visually-hidden">Expand statistics</span></th>
+                    {% include "destinations/sort_heading.html" with column="name" label="College" %}
+                    {% include "destinations/sort_heading.html" with column="applications" label="Total applications" %}
+                    {% include "destinations/sort_heading.html" with column="attending" label="Attending" %}
+                    {% include "destinations/sort_heading.html" with column="admitted" label="Admitted" %}
+                    {% include "destinations/sort_heading.html" with column="waitlisted" label="Waitlisted" %}
+                    {% include "destinations/sort_heading.html" with column="denied" label="Denied" %}
+
                 </tr>
             </thead>
             <tbody>
                 {% for college in object_list %}
                     <tr>
-                        <th scope="row"><a href="{% url "destinations:students" %}?college={{ college.id }}&year={{ selected_year }}">{{ college }}</a></th>
+                        <td>
+                            <button class="btn btn-sm border-0 text-body-secondary px-1" type="button" data-bs-toggle="collapse" data-bs-target="#stats-{{ college.id }}" aria-expanded="false" aria-controls="stats-{{ college.id }}" aria-label="Show statistics for {{ college.display_name }}">▾</button>
+                        </td>
+                        <th scope="row"><a class="link-body-emphasis link-offset-2 link-underline-opacity-25 link-underline-opacity-75-hover" href="{% url "destinations:students" %}?college={{ college.id }}&year={{ selected_year }}">{{ college.display_name }}</a>{% if college.display_location %}<div class="small fw-normal text-body-secondary">{{ college.display_location }}</div>{% endif %}</th>
                         <td>{{ college.count_decisions }}</td>
                         <td>{{ college.count_attending }}</td>
                         <td>{{ college.count_admit }}</td>
                         <td>{{ college.count_waitlist }}</td>
-                        <td>{{ college.count_waitlist_admit }}</td>
-                        <td>{{ college.count_waitlist_deny }}</td>
-                        <td>{{ college.count_defer }}</td>
-                        <td>{{ college.count_defer_admit }}</td>
-                        <td>{{ college.count_defer_deny }}</td>
-                        <td>{{ college.count_defer_wl }}</td>
-                        <td>{{ college.count_defer_wl_admit }}</td>
-                        <td>{{ college.count_defer_wl_deny }}</td>
                         <td>{{ college.count_deny }}</td>
+                    </tr>
+                    <tr class="collapse" id="stats-{{ college.id }}">
+                        <td colspan="7">
+                            <div class="p-3">
+                                <div class="d-flex flex-wrap gap-3 small text-body-secondary mb-3">
+                                    <span>Waitlist admitted <strong>{{ college.count_waitlist_admit }}</strong></span>
+                                    <span>Waitlist denied <strong>{{ college.count_waitlist_deny }}</strong></span>
+                                    <span>Deferred <strong>{{ college.count_defer }}</strong></span>
+                                    <span>Deferred admitted <strong>{{ college.count_defer_admit }}</strong></span>
+                                    <span>Deferred denied <strong>{{ college.count_defer_deny }}</strong></span>
+                                    <span>Deferred waitlisted <strong>{{ college.count_defer_wl }}</strong></span>
+                                    <span>Deferred waitlist admitted <strong>{{ college.count_defer_wl_admit }}</strong></span>
+                                    <span>Deferred waitlist denied <strong>{{ college.count_defer_wl_deny }}</strong></span>
+                                </div>
+                                <strong>GPA and SAT total</strong>
+                                <div class="d-flex flex-wrap gap-3 small text-body-secondary"><span>Green: admitted</span><span>Amber: waitlisted or deferred</span><span>Red: denied</span></div>
+                                {% if college.scatter_points %}
+                                    <div class="scatter-chart position-relative" style="max-width: 620px;">
+                                        <div class="d-flex align-items-center gap-2 mt-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary scatter-reset">Reset</button>
+                                            <span class="small text-body-secondary">Drag to pan. Scroll to zoom.</span>
+                                        </div>
+                                        <svg viewBox="0 0 620 265" role="group" aria-label="SAT total and weighted GPA for published decisions at {{ college.display_name }}" style="width: 100%; height: auto; user-select: none; touch-action: none;">
+                                            <rect class="scatter-plot-area" x="50" y="30" width="500" height="200" fill="var(--bs-tertiary-bg)"></rect>
+                                            <g class="scatter-grid" pointer-events="none"></g>
+                                            <g class="scatter-content">
+                                                <path class="scatter-axes" pointer-events="none" fill="none" stroke="currentColor"></path>
+                                                {% for point in college.scatter_points %}
+                                                    <circle data-sat="{{ point.sat }}" data-gpa="{{ point.gpa }}" data-status="{{ point.status }}" r="6" fill="{{ point.color }}" fill-opacity=".8" tabindex="0" role="img" aria-label="GPA {{ point.gpa }}, SAT {{ point.sat }}, {{ point.status }}"></circle>
+                                                {% endfor %}
+                                            </g>
+                                            <text class="scatter-y-max" x="5" y="35" fill="currentColor" font-size="12"></text>
+                                            <text class="scatter-y-min" x="5" y="230" fill="currentColor" font-size="12"></text>
+                                        </svg>
+                                        <div class="scatter-info position-absolute bg-body text-body border rounded shadow-sm px-2 py-1 small pe-none" style="max-width: min(13rem, 100%); z-index: 1;" role="tooltip" hidden></div>
+                                    </div>
+                                {% else %}
+                                    <p class="small text-body-secondary mt-2 mb-0">No published decisions with both GPA and SAT total.</p>
+                                {% endif %}
+                            </div>
+                        </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td>There is no data to display.</td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
+                        <td colspan="7" class="text-body-secondary py-4">No colleges match this search.</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div class="row py-3">
-        <div class="col justify-content-center">
-            {% include "pagination.html" %}
-        </div>
-    </div>
+    {% include "pagination.html" %}
 
+</div>
 {% endblock %}

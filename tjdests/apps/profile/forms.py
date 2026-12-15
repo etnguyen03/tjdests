@@ -6,9 +6,11 @@ from crispy_forms.layout import Submit
 
 from django import forms
 from django.contrib import messages
+from django.db.models import Count, Q
 
 from tjdests.apps.authentication.models import User
 from tjdests.apps.destinations.models import Decision, TestScore
+from tjdests.apps.destinations.views import get_current_academic_year
 
 
 class ProfilePublishForm(forms.ModelForm):
@@ -75,6 +77,22 @@ class DecisionForm(forms.ModelForm):
         self.request = kwargs.pop("request", None)
         self.is_edit = kwargs.pop("edit", False)
         super().__init__(*args, **kwargs)
+        college = self.fields["college"]
+        if self.request is not None:
+            last_class = min(get_current_academic_year() - 1, self.request.user.graduation_year)
+            historical = Q(
+                decision__user__publish_data=True,
+                decision__user__graduation_year__gt=0,
+                decision__user__graduation_year__lte=last_class,
+            )
+            college.queryset = college.queryset.annotate(
+                past_applicants=Count("decision__user", distinct=True, filter=historical)
+            ).order_by("-past_applicants", "name", "pk")
+
+        college.empty_label = "Choose a college"
+        self.fields["decision_type"].label = "Application round"
+        self.fields["decision_type"].required = True
+        self.fields["admission_status"].label = "Outcome"
 
     def clean(self) -> Dict[str, Any]:
         cleaned_data = super().clean()

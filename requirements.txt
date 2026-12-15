@@ -10,5 +10,6 @@ ipython==9.18.1
 mistune==3.4.0
 psycopg2==2.9.13
 pygments==2.21.0
+python-dotenv==1.2.4
 social-auth-app-django==8.1.0
 whitenoise==6.12.0

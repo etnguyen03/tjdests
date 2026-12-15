@@ -3,13 +3,13 @@
 {% load crispy_forms_tags %}
 
 {% block content %}
-    <h2>Add test score</h2>
+    <h2>{% if object %}Edit test score{% else %}Add test score{% endif %}</h2>
 
     <div class="container">
-        <form method="post">
+        <form method="post" class="college-result-card" data-result-editor>
             {% csrf_token %}
             {{ form|crispy }}
-            <input type="submit" value="Add test score" class="btn btn-primary">
+            <input type="submit" value="Save score" class="btn btn-primary">
         </form>
     </div>
 

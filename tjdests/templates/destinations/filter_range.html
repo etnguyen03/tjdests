@@ -1,0 +1,14 @@
+<fieldset class="col-md-4" data-score-range>
+    <legend class="form-label fs-6 fw-semibold">{{ label }}</legend>
+    <div class="score-slider" data-floor="{{ floor }}" data-ceiling="{{ ceiling }}" data-step="{{ step }}">
+        <div class="score-slider-track"></div>
+        <button type="button" class="score-handle" role="slider" aria-label="{{ minimum.label }}" data-bound="min"></button>
+        <button type="button" class="score-handle" role="slider" aria-label="{{ maximum.label }}" data-bound="max"></button>
+        <div class="score-slider-values small text-body-secondary" aria-hidden="true">
+            <output data-min-label></output>
+            <output data-max-label></output>
+        </div>
+    </div>
+    <input type="hidden" name="{{ minimum.html_name }}" value="{{ minimum.value|default_if_none:'' }}">
+    <input type="hidden" name="{{ maximum.html_name }}" value="{{ maximum.value|default_if_none:'' }}">
+</fieldset>

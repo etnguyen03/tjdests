@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from django.contrib.messages import constants as messages
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -184,3 +185,7 @@ try:
     from .secret import *  # noqa  # pylint: disable=unused-import
 except ImportError:
     logging.warning("Error importing secret.py")
+
+load_dotenv(BASE_DIR.parent / ".env")
+SOCIAL_AUTH_ION_KEY = os.environ.get("CLIENT_ID", SOCIAL_AUTH_ION_KEY)
+SOCIAL_AUTH_ION_SECRET = os.environ.get("SECRET", SOCIAL_AUTH_ION_SECRET)

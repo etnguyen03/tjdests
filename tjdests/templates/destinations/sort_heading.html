@@ -1,0 +1,8 @@
+{% with sort=request.GET.sort|default:"applications" reverse=column|add:"_reverse" %}
+    <th scope="col"{% if sort == column %} aria-sort="{% if column == 'name' %}ascending{% else %}descending{% endif %}"{% elif sort == reverse %} aria-sort="{% if column == 'name' %}descending{% else %}ascending{% endif %}"{% endif %}>
+        <button type="button" class="btn btn-sm text-body border-0 p-0 fw-semibold text-start" data-sort="{% if sort == column %}{{ reverse }}{% else %}{{ column }}{% endif %}">
+            {{ label }}
+            <span class="text-body-secondary" aria-hidden="true">{% if sort == column %}{% if column == 'name' %}▴{% else %}▾{% endif %}{% elif sort == reverse %}{% if column == 'name' %}▾{% else %}▴{% endif %}{% else %}⇅{% endif %}</span>
+        </button>
+    </th>
+{% endwith %}

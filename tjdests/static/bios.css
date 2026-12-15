@@ -1,24 +1,24 @@
-div#biography h1 {
+.student-bio h1 {
     font-size: 1.6rem;
 }
 
-div#biography h2 {
+.student-bio h2 {
     font-size: 1.5rem;
 }
 
-div#biography h3 {
+.student-bio h3 {
     font-size: 1.4rem;
 }
 
-div#biography h4 {
+.student-bio h4 {
     font-size: 1.3rem;
 }
 
-div#biography h5 {
+.student-bio h5 {
     font-size: 1.2rem;
 }
 
-div#biography h6 {
+.student-bio h6 {
     font-size: 1.1rem;
 }
 
@@ -153,6 +153,209 @@ td {
 
 [data-bs-theme="dark"] .ts-control > input::placeholder {
     color: var(--bs-secondary-color);
+}
+
+.score-slider {
+    position: relative;
+    height: 2rem;
+    --low: 0%;
+    --high: 100%;
+}
+
+.score-slider-track {
+    position: absolute;
+    inset: calc(50% - 2px) 9px auto;
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(to right, var(--bs-border-color) var(--low),
+        var(--bs-secondary) var(--low) var(--high), var(--bs-border-color) var(--high));
+}
+
+.score-handle {
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid var(--bs-body-bg);
+    border-radius: 50%;
+    background: var(--bs-emphasis-color);
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    z-index: 1;
+}
+
+.score-handle:active { cursor: grabbing; }
+.score-handle:focus-visible { outline: 2px solid var(--bs-emphasis-color); outline-offset: 2px; z-index: 2; }
+.score-handle[data-bound="min"] { left: var(--low); }
+.score-handle[data-bound="max"] { left: var(--high); }
+.score-slider { touch-action: none; cursor: pointer; user-select: none; }
+.score-slider-track { inset-inline: 0; }
+
+.app-dropdown .ts-dropdown {
+    top: 100%;
+    bottom: auto;
+}
+
+.score-slider {
+    margin-inline: .65rem;
+    margin-bottom: 2.2rem;
+}
+
+.score-slider-values {
+    position: absolute;
+    inset: 100% 0 auto;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.score-slider-values output {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.score-slider-values [data-min-label] { left: var(--low); }
+.score-slider-values [data-max-label] { left: var(--high); }
+.score-slider-close [data-max-label] { top: 1rem; }
+
+.app-dropdown .dropdown-input-wrap {
+    padding: .5rem;
+}
+
+.app-dropdown .dropdown-input-wrap > input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: .45rem .65rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    font: inherit;
+}
+
+.app-dropdown .dropdown-input-wrap > input:focus-visible {
+    outline: 2px solid var(--bs-secondary);
+    outline-offset: 1px;
+}
+
+.college-page,
+.college-page * {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+.student-bio [contenteditable="true"] {
+    min-height: 7rem;
+    cursor: text;
+}
+
+.biography-frame {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.biography-toolbar {
+    padding: .5rem .75rem;
+    background: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.biography-toolbar .btn { border-color: transparent; }
+.biography-surface { padding: 1rem 1.25rem; }
+.biography-surface [contenteditable="true"] {
+    min-height: 10rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+}
+.biography-surface h1 { font-size: 1.85rem; }
+.biography-surface h2 { font-size: 1.4rem; }
+
+.biography-link-panel:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.biography-link-panel input { flex: 1 1 12rem; }
+.biography-surface [contenteditable="true"]:focus { outline: none; }
+
+.navbar .nav-link.text-reset-case {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+}
+
+.college-result-list { display: grid; gap: .5rem; }
+.college-result-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: .85rem 1rem;
+    background: var(--bs-body-bg);
+}
+[data-new-result]:not(:empty) { margin-bottom: .5rem; }
+.college-result-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+.college-result-college { grid-column: 1 / -1; }
+@media (max-width: 575.98px) {
+    .college-result-fields { grid-template-columns: 1fr; }
+}
+
+.college-result-card[hidden] { display: none !important; }
+
+.profile-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 1.25rem;
+}
+@media (max-width: 767.98px) {
+    .profile-overview { grid-template-columns: 1fr; }
+}
+
+.class-picker-trigger {
+    display: inline-block;
+    padding: .4rem .25rem;
+    border: 0;
+    background: transparent;
+    color: var(--bs-body-color);
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.class-picker-trigger.dropdown-toggle:is(:hover, .show, :active) {
+    background: transparent;
+    color: var(--bs-emphasis-color);
+}
+
+.class-picker-trigger:focus-visible {
+    outline: 2px solid var(--bs-secondary-color);
+    outline-offset: 2px;
+}
+
+.class-picker-menu {
+    min-width: 11rem;
+    padding: .3rem;
+    border-color: var(--bs-border-color-translucent);
+    border-radius: .75rem;
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.class-picker-menu .dropdown-item {
+    border-radius: .45rem;
+    padding: .45rem .65rem;
+}
+
+.class-picker-menu .dropdown-item.active {
+    background: transparent;
+    color: var(--bs-emphasis-color);
+    font-weight: 600;
+}
+
+.class-picker-menu .dropdown-item.active:is(:hover, :focus) {
+    background: var(--bs-tertiary-bg);
 }
 
 /* Keep single-select Tom Select fields on one line, even with long text. */

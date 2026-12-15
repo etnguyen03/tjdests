@@ -4,101 +4,45 @@
 {% load markdown %}
 
 {% block content %}
-    <h2>Student Destinations</h2>
+    {% include "destinations/class_picker.html" with title="Student Destinations" %}
 
     <p><b>Note</b>: All data is self-reported. We do not make any claim as to the accuracy of this data.</p>
 
-    {% if college or search_query %}
-        <p>
-            Only showing students {% if college %}reporting applications to {{ college }}
-            {% if search_query %}and {% endif %}{% endif %}{% if search_query %}matching {{ search_query }}{% endif %}.
-            Navigate <a href="{% url "destinations:students" %}?year={{ selected_year }}">here</a> to reset.
-        </p>
-    {% endif %}
-
     <div class="container pb-3">
-        <form method="get" class="row g-3 align-items-end">
+        <form method="get" class="row g-3 align-items-end auto-search">
             <div class="col-md-8">
                 <div class="input-group">
                     <div class="input-group-text"><label for="search"><i class="fas fa-search" aria-label="Search"></i></label></div>
-                    {% if college %}<input type="hidden" name="college" value="{{ college.id }}">{% endif %}
-                    <input type="hidden" name="year" value="{{ selected_year }}">
-                    <input type="search" name="q" placeholder="Search" id="search" data-toggle="tooltip" data-bs-placement="bottom" title="Filter by first name, last name, and biography" aria-label="Search" class="form-control" value="{{ search_query }}">
+                    {% if request.GET.all != None %}<input type="hidden" name="all" value="{{ request.GET.all }}">{% endif %}
+                    {% if selected_year %}<input type="hidden" name="year" value="{{ selected_year }}">{% endif %}
+                    <input type="search" name="q" placeholder="Search students" id="search" data-toggle="tooltip" data-bs-placement="bottom" title="Filter by first name, last name, and biography" aria-label="Search" class="form-control" value="{{ search_query }}">
                 </div>
             </div>
-            <div class="col-md-4">
-                <select id="graduation-year" class="form-select" onchange="changeGraduationYear(this.value)" aria-label="Graduation Year">
-                    {% for year in available_years %}
-                        <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
-                            Class of {{ year }}
-                        </option>
-                    {% endfor %}
-                </select>
+            <div class="col-12">
+                {% include "destinations/student_filters.html" %}
             </div>
         </form>
     </div>
-    
-    <script>
-        const YEAR_KEY = 'graduationYear';
 
-        (function restoreGraduationYear() {
-            const url = new URL(window.location);
-            if (url.searchParams.has('year')) {
-                return;
-            }
-            const saved = localStorage.getItem(YEAR_KEY);
-            const exists = Array.from(document.getElementById('graduation-year').options)
-                .some(option => option.value === saved);
-            if (saved && exists && saved != {{ selected_year }}) {
-                url.searchParams.set('year', saved);
-                window.location.replace(url.toString());
-            }
-        })();
+    {% include "pagination.html" with compact=True %}
 
-        function changeGraduationYear(year) {
-            localStorage.setItem(YEAR_KEY, year);
-            const url = new URL(window.location);
-            url.searchParams.set('year', year);
-            window.location.href = url.toString();
-        }
-
-        document.getElementById('search').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                const url = new URL(window.location);
-                const searchValue = this.value.trim();
-                if (searchValue) {
-                    url.searchParams.set('q', searchValue);
-                } else {
-                    url.searchParams.delete('q');
-                }
-                window.location.href = url.toString();
-            }
-        });
-    </script>
-
-    <div class="row py-3">
-        <div class="col justify-content-center">
-            {% include "pagination.html" %}
-        </div>
-    </div>
-
-    <div class="table-responsive">
+    <div class="table-responsive" data-results-content>
         <table class="table">
             <thead>
-                <tr class="d-flex">
-                    <th scope="col" class="col-1">Name</th>
-                    <th scope="col" class="col-1">GPA</th>
-                    <th scope="col" class="col-3">Test scores</th>
-                    <th scope="col" class="col-4">Biography</th>
-                    <th scope="col" class="col-3">Decisions</th>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">GPA</th>
+                    <th scope="col">Test scores</th>
+                    <th scope="col">Biography</th>
+                    <th scope="col">Decisions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for senior in object_list %}
-                    <tr class="d-flex">
-                        <td class="col-1">{{ senior }}</td>
-                        <td class="col-1">{% firstof senior.GPA "" %}</td>
-                        <td class="col-3">
+                    <tr>
+                        <td>{{ senior }}</td>
+                        <td>{% firstof senior.GPA "" %}</td>
+                        <td>
                             {# Test scores #}
                             <table class="table table-sm">
                                 <thead>
@@ -122,8 +66,8 @@
                                 </tbody>
                             </table>
                         </td>
-                        <td class="text-wrap text-break col-4" style="min-width: 25%;"><div id="biography">{{ senior.biography|markdown|safe }}</div></td>
-                        <td class="col-3">
+                        <td class="text-wrap text-break" style="min-width: 25%;"><div class="student-bio">{{ senior.biography|markdown|safe }}</div></td>
+                        <td>
                             {# Decisions #}
                             <table class="table table-sm">
                                 <thead>
@@ -136,36 +80,36 @@
                                     {% for decision in senior.decision_set.all %}
                                         <tr>
                                             <td class="d-flex-inline">
-                                                <span class="justify-content-center d-flex pb-1" data-toggle="tooltip" title="{{ decision.get_decision_type_display }}" aria-label="{{ decision.get_decision_type_display }}">{{ decision.decision_type }}</span>
+                                                <span class="justify-content-center d-flex pb-1" tabindex="0" data-decision-tooltip title="{{ decision.get_decision_type_display }}" aria-label="{{ decision.get_decision_type_display }}">{{ decision.decision_type }}</span>
                                                 <div class="justify-content-center d-flex">
                                                     {# First, the deferred indicator #}
                                                     {% if "DEFER" in decision.admission_status %}
-                                                        <i class="fas fa-clock ps-1" data-toggle="tooltip" title="Deferred" aria-label="Deferred"></i>
+                                                        <i class="fas fa-clock ps-1" tabindex="0" data-decision-tooltip title="Deferred" aria-label="Deferred"></i>
                                                     {% endif %}
                                                     {# Now, the waitlist indicator #}
                                                     {% if "WAITLIST" in decision.admission_status or "WL" in decision.admission_status %}
-                                                        <i class="fas fa-clipboard-list ps-1" data-toggle="tooltip" title="Waitlisted" aria-label="Waitlisted"></i>
+                                                        <i class="fas fa-clipboard-list ps-1" tabindex="0" data-decision-tooltip title="Waitlisted" aria-label="Waitlisted"></i>
                                                     {% endif %}
                                                     {# Admits #}
                                                     {% if "ADMIT" in decision.admission_status %}
                                                         {# Accepts get a different check #}
                                                         {% if senior.attending_decision == decision %}
-                                                            <i class="fas fa-check-double ps-1" data-toggle="tooltip" title="Accepted, attending" aria-label="Accepted, attending"></i>
+                                                            <i class="fas fa-check-double ps-1" tabindex="0" data-decision-tooltip title="Accepted, attending" aria-label="Accepted, attending"></i>
                                                         {% else %}
-                                                            <i class="fas fa-check ps-1" data-toggle="tooltip" title="Accepted" aria-label="Accepted"></i>
+                                                            <i class="fas fa-check ps-1" tabindex="0" data-decision-tooltip title="Accepted" aria-label="Accepted"></i>
                                                         {% endif %}
                                                     {% endif %}
                                                     {# Rejects #}
                                                     {% if "DENY" in decision.admission_status %}
-                                                        <i class="fas fa-times ps-1" data-toggle="tooltip" title="Denied" aria-label="Denied"></i>
+                                                        <i class="fas fa-times ps-1" tabindex="0" data-decision-tooltip title="Denied" aria-label="Denied"></i>
                                                     {% endif %}
                                                     {# Unknown #}
                                                     {% if "UNKNOWN" in decision.admission_status %}
-                                                        <i class="fas fa-question ps-1" data-toggle="tooltip" title="Unknown" aria-label="Unknown"></i>
+                                                        <i class="fas fa-question ps-1" tabindex="0" data-decision-tooltip title="Unknown" aria-label="Unknown"></i>
                                                     {% endif %}
                                                 </div>
                                             </td>
-                                            <td>{{ decision.college.name }}<br>{{ decision.college.location }}</td>
+                                            <td>{{ decision.college.display_name }}<br>{{ decision.college.display_location }}</td>
                                         </tr>
                                     {% empty %}
                                         <tr>
@@ -189,10 +133,6 @@
         </table>
     </div>
 
-    <div class="row py-3">
-        <div class="col justify-content-center">
-            {% include "pagination.html" %}
-        </div>
-    </div>
+    {% include "pagination.html" %}
 
 {% endblock %}
