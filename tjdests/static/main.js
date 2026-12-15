@@ -9,7 +9,7 @@ $(document).ready(function(){
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setThemeFromSystem);
 
     $("select").each(function(){
-        new TomSelect("#" + this.id, {allowEmptyOption: true, "plugins": ["change_listener"]});
+        new TomSelect("#" + this.id, {allowEmptyOption: true, "plugins": ["change_listener", "dropdown_input"]});
     });
     $(function () {
       $('[data-toggle="tooltip"]').tooltip()

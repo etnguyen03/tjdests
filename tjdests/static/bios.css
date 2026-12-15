@@ -126,6 +126,8 @@ td {
     color: var(--bs-body-color);
 }
 
+[data-bs-theme="dark"] .ts-dropdown .option:hover,
+[data-bs-theme="dark"] .ts-dropdown .create:hover,
 [data-bs-theme="dark"] .ts-dropdown .active {
     background-color: var(--bs-tertiary-bg);
     color: var(--bs-emphasis-color);
@@ -151,4 +153,55 @@ td {
 
 [data-bs-theme="dark"] .ts-control > input::placeholder {
     color: var(--bs-secondary-color);
+}
+
+/* Keep single-select Tom Select fields on one line, even with long text. */
+.ts-control.single .ts-input {
+    flex-wrap: nowrap;
+}
+
+.ts-control.single .ts-input > .item {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-bs-theme="dark"] .ts-dropdown .dropdown-input {
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+/* Dropdown arrow for single-select Tom Select fields. */
+.ts-control.single .ts-input {
+    padding-right: 2.25rem;
+}
+
+.ts-control.single .ts-input::after {
+    content: "";
+    display: block;
+    position: absolute;
+    top: 50%;
+    right: 0.9rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.4rem;
+    border-right: 2px solid var(--bs-secondary-color, #6c757d);
+    border-bottom: 2px solid var(--bs-secondary-color, #6c757d);
+    transform: rotate(45deg);
+    pointer-events: none;
+    clear: none;
+}
+
+.ts-control.single .ts-input.dropdown-active::after {
+    margin-top: -0.1rem;
+    transform: rotate(225deg);
+}
+
+/* Remove the built-in arrows so only the arrow above shows. */
+.ts-control.single,
+.ts-control.single .ts-input {
+    background-image: none !important;
 }

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Scattergrams</h1>
+</div>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="college-select" class="form-label">School</label>
+            <select id="college-select" name="college" class="form-select" required>
+                <option value="">Select a school...</option>
+                {% for college in colleges %}
+                    <option value="{{ college.id }}" {% if selected_college and selected_college.id == college.id %}selected{% endif %}>{{ college.name }} - {{ college.location }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="year-select" class="form-label">Graduating Class</label>
+            <select id="year-select" name="year" class="form-select" required>
+                {% for year in available_years %}
+                    <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>
+                        Class of {{ year }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="x-select" class="form-label">X-Axis</label>
+            <select id="x-select" name="x" class="form-select">
+                {% for value, label in axis_choices %}
+                    <option value="{{ value }}" {% if x_field == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="y-select" class="form-label">Y-Axis</label>
+            <select id="y-select" name="y" class="form-select">
+                {% for value, label in axis_choices %}
+                    <option value="{{ value }}" {% if y_field == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Plot</button>
+        </div>
+    </div>
+</form>
+
+{% if not selected_college %}
+    <div class="alert alert-info">
+        Select a school and graduating class above to view the scattergram.
+    </div>
+{% elif not has_points %}
+    <div class="alert alert-warning">
+        No published data points found for <strong>{{ selected_college.name }}</strong> (Class of {{ selected_year }}) with both <strong>{{ x_label }}</strong> and <strong>{{ y_label }}</strong>.
+    </div>
+{% else %}
+    <div class="card card-body">
+        <h2 class="h5 mb-3">{{ selected_college.name }} &mdash; Class of {{ selected_year }}</h2>
+        <div style="position: relative; height: 480px;">
+            <canvas id="scattergramChart"></canvas>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const points = {{ points_json|safe }};
+            const accepted = points.filter(p => p.status === "accepted");
+            const rejected = points.filter(p => p.status === "rejected");
+            const other = points.filter(p => p.status === "other");
+
+            const isDark = document.documentElement.getAttribute("data-bs-theme") === "dark" ||
+                (document.documentElement.getAttribute("data-bs-theme") === "auto" &&
+                    window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            const textColor = isDark ? "#f8f9fa" : "#212529";
+            const gridColor = isDark ? "rgba(255, 255, 255, 0.18)" : "rgba(0, 0, 0, 0.1)";
+
+            const datasets = [
+                {
+                    label: "Accepted",
+                    data: accepted,
+                    backgroundColor: isDark ? "rgba(74, 222, 128, 0.9)" : "rgba(25, 135, 84, 0.85)",
+                    borderColor: isDark ? "rgb(74, 222, 128)" : "rgb(25, 135, 84)",
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                },
+                {
+                    label: "Rejected",
+                    data: rejected,
+                    backgroundColor: isDark ? "rgba(248, 113, 113, 0.9)" : "rgba(220, 53, 69, 0.85)",
+                    borderColor: isDark ? "rgb(248, 113, 113)" : "rgb(220, 53, 69)",
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }
+            ];
+
+            if (other.length > 0) {
+                datasets.push({
+                    label: "Other (Waitlisted / Deferred / Unknown)",
+                    data: other,
+                    backgroundColor: isDark ? "rgba(203, 213, 225, 0.85)" : "rgba(73, 80, 87, 0.75)",
+                    borderColor: isDark ? "rgb(203, 213, 225)" : "rgb(73, 80, 87)",
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                });
+            }
+
+            const ctx = document.getElementById("scattergramChart").getContext("2d");
+            new Chart(ctx, {
+                type: "scatter",
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: textColor
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const pt = context.raw;
+                                    const parts = [pt.status_display];
+                                    if (pt.decision_type) {
+                                        parts[0] += " (" + pt.decision_type + ")";
+                                    }
+                                    parts.push("{{ x_label|escapejs }}: " + String(pt.x));
+                                    parts.push("{{ y_label|escapejs }}: " + String(pt.y));
+                                    return parts;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: textColor,
+                                callback: function (value) {
+                                    return String(parseFloat(Number(value).toFixed(3)));
+                                }
+                            },
+                            grid: {
+                                color: gridColor
+                            },
+                            title: {
+                                display: true,
+                                text: "{{ x_label|escapejs }}",
+                                color: textColor
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                color: textColor,
+                                callback: function (value) {
+                                    return String(parseFloat(Number(value).toFixed(3)));
+                                }
+                            },
+                            grid: {
+                                color: gridColor
+                            },
+                            title: {
+                                display: true,
+                                text: "{{ y_label|escapejs }}",
+                                color: textColor
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+{% endif %}
+
+<script>
+    (function restoreGraduationYear() {
+        const url = new URL(window.location);
+        if (url.searchParams.has('year')) {
+            return;
+        }
+        const saved = localStorage.getItem('graduationYear');
+        const yearSelect = document.getElementById('year-select');
+        const exists = Array.from(yearSelect.options).some(option => option.value === saved);
+        if (saved && exists) {
+            yearSelect.value = saved;
+        }
+    })();
+
+    document.getElementById('year-select').addEventListener('change', function () {
+        localStorage.setItem('graduationYear', this.value);
+    });
+</script>
+
+{% endblock %}

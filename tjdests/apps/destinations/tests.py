@@ -1,3 +1,4 @@
+import json
 from unittest.mock import mock_open, patch
 
 from django.core.management import CommandError, call_command
@@ -5,7 +6,8 @@ from django.http import HttpResponseRedirect
 from django.urls import reverse
 
 from ...test import TJDestsTestCase
-from .models import College, Decision
+from ..authentication.models import User
+from .models import College, Decision, TestScore
 
 
 class DestinationsTest(TJDestsTestCase):
@@ -407,3 +409,75 @@ class DestinationsTest(TJDestsTestCase):
                 location="CityTwo, RANDOM, RANDOMCOUNTRY",
             ).count(),
         )
+
+    def test_scattergrams(self):
+        """Tests the scattergrams view."""
+        response = self.client.get(reverse("destinations:scattergrams"))
+        self.assertEqual(302, response.status_code)
+
+        user = self.login(make_student=True, accept_tos=True, make_senior=True)
+        user.GPA = 4.25
+        user.publish_data = True
+        user.save()
+
+        college = College.objects.create(name="Scatter U", location="Test, VA")
+        Decision.objects.create(
+            college=college,
+            user=user,
+            decision_type=Decision.EARLY_ACTION,
+            admission_status=Decision.ADMIT,
+        )
+        TestScore.objects.create(
+            user=user, exam_type=TestScore.SAT_TOTAL, exam_score=1550
+        )
+
+        # Rejected user in same graduating class
+        user2 = User.objects.create(
+            username="rejected_student",
+            graduation_year=user.graduation_year,
+            GPA=3.80,
+            publish_data=True,
+        )
+        Decision.objects.create(
+            college=college,
+            user=user2,
+            decision_type=Decision.REGULAR_DECISION,
+            admission_status=Decision.DENY,
+        )
+        TestScore.objects.create(
+            user=user2, exam_type=TestScore.SAT_TOTAL, exam_score=1400
+        )
+
+        # Unpublished user should be excluded
+        user3 = User.objects.create(
+            username="private_student",
+            graduation_year=user.graduation_year,
+            GPA=4.50,
+            publish_data=False,
+        )
+        Decision.objects.create(
+            college=college,
+            user=user3,
+            decision_type=Decision.REGULAR_DECISION,
+            admission_status=Decision.ADMIT,
+        )
+        TestScore.objects.create(
+            user=user3, exam_type=TestScore.SAT_TOTAL, exam_score=1600
+        )
+
+        response = self.client.get(
+            reverse("destinations:scattergrams"),
+            data={
+                "college": str(college.id),
+                "year": str(user.graduation_year),
+                "x": TestScore.SAT_TOTAL,
+                "y": "GPA",
+            },
+        )
+        self.assertEqual(200, response.status_code)
+        points = json.loads(response.context["points_json"])
+        self.assertEqual(2, len(points))
+
+        statuses = {p["x"]: p["status"] for p in points}
+        self.assertEqual("accepted", statuses[1550.0])
+        self.assertEqual("rejected", statuses[1400.0])
